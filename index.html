@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart DCA - Liberator</title>
+  <style>
+    :root {
+      --bluebonnet: #1026d9;
+      --blue: #0055ff;
+      --turquoise: #00e6c3;
+      --cetacean: #000a3d;
+      --white: #fafafa;
+      --tan: #dea670;
+      --iris: #5a35d6;
+      --orange: #ff6500;
+      --pelorous: #33c0c9;
+      --muted: #e8ecff;
+      --text: #0f1b52;
+      --radius: 16px;
+      --shadow: 0 10px 24px rgba(16, 38, 217, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, "Noto Sans Thai", sans-serif;
+      background: linear-gradient(45deg, #f4f7ff, #eef9ff);
+      color: var(--text);
+    }
+    .app { min-height: 100vh; display: grid; grid-template-columns: 260px 1fr; }
+    .sidebar {
+      background: linear-gradient(45deg, var(--cetacean), var(--bluebonnet));
+      color: white;
+      padding: 20px;
+      position: sticky; top: 0; height: 100vh;
+    }
+    .logo { font-weight: 800; font-size: 24px; }
+    .sub { opacity: .9; margin-top: 4px; }
+    .hero { margin: 24px 0; padding: 14px; border-radius: 14px; background: rgba(255,255,255,.12); backdrop-filter: blur(8px); }
+    .nav-btn {
+      width: 100%; border: 0; border-radius: 12px; padding: 12px; margin: 6px 0;
+      text-align: left; color: #fff; background: transparent; cursor: pointer; font-size: 15px;
+    }
+    .nav-btn.active, .nav-btn:hover { background: rgba(255,255,255,.18); }
+
+    .content { padding: 22px; }
+    .panel { display:none; }
+    .panel.active { display:block; }
+
+    .card { background: white; border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; margin-bottom: 14px; }
+    .glass { background: rgba(255,255,255,.78); backdrop-filter: blur(10px); }
+
+    .summary { display:grid; grid-template-columns: repeat(5, minmax(120px,1fr)); gap:10px; }
+    .metric { background: linear-gradient(45deg, #f6f8ff, #eef6ff); border-radius: 12px; padding: 12px; }
+    .metric b { display:block; font-size: 18px; color: var(--bluebonnet); margin-top: 6px; }
+
+    .goal-head { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .pill { padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .pill.track { background:#dff9f2; color:#035e52; }
+    .pill.behind { background:#ffe8dc; color:#9c3700; }
+    .progress { height: 10px; border-radius: 99px; background: #e4e8ff; overflow: hidden; margin: 10px 0; }
+    .bar { height:100%; background: linear-gradient(45deg, var(--bluebonnet), var(--turquoise)); }
+    .mini { display:grid; grid-template-columns: repeat(3,1fr); gap:8px; font-size:13px; color:#4a5b9a; }
+    .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top: 10px; }
+    .btn { border:0; border-radius: 10px; padding:9px 12px; cursor:pointer; font-weight:700; }
+    .btn.primary { background: var(--blue); color:white; }
+    .btn.soft { background:#e9efff; color:var(--bluebonnet); }
+    .btn.warn { background:#fff0e8; color:var(--orange); }
+    .warning { color:var(--orange); font-weight:700; font-size:13px; margin-top: 6px; }
+
+    .step-header { display:flex; gap:8px; margin-bottom:10px; }
+    .step { flex:1; text-align:center; padding:8px; border-radius:10px; background:#e9efff; font-weight:700; }
+    .step.active { background: linear-gradient(45deg,var(--bluebonnet),var(--blue)); color:#fff; }
+    .goal-grid, .market-grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(140px,1fr)); gap:10px; }
+    .select-card { border:2px solid #dbe3ff; border-radius:12px; padding:12px; cursor:pointer; text-align:center; }
+    .select-card.active { border-color:var(--blue); background:#f2f6ff; }
+    .field { margin-bottom:10px; }
+    .field label { display:block; font-weight:700; margin-bottom:6px; }
+    .field input { width:100%; padding:10px; border:1px solid #cfd9ff; border-radius:10px; font-size:15px; }
+    .risk-options { display:flex; gap:8px; }
+    .risk-btn.active { background: var(--bluebonnet); color:#fff; }
+    .market-pill { border:1px solid #b9c8ff; border-radius:999px; padding:8px 10px; cursor:pointer; }
+    .market-pill.active { background:#1026d9; color:#fff; }
+
+    .detail-grid { display:grid; grid-template-columns: 1.2fr 1fr; gap:12px; }
+    .chart-wrap { display:flex; align-items:center; justify-content:center; min-height:200px; }
+    .donut { width:180px; height:180px; border-radius:50%; position:relative; }
+    .donut::after { content:""; position:absolute; inset:30px; background:white; border-radius:50%; }
+    .timeline { display:grid; grid-template-columns: repeat(4,1fr); gap:8px; }
+    .timeline .card { margin:0; padding:10px; font-size:13px; }
+    .toast { position:fixed; right:16px; bottom:16px; background:var(--cetacean); color:white; padding:10px 14px; border-radius:12px; display:none; }
+    .compliance { font-size:12px; color:#304289; background:#eef3ff; border-left:4px solid var(--blue); padding:10px; border-radius:8px; margin-top:10px; }
+
+    @media (max-width: 900px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; }
+      .summary { grid-template-columns: repeat(2,minmax(120px,1fr)); }
+      .detail-grid { grid-template-columns: 1fr; }
+      .timeline { grid-template-columns: repeat(2,1fr); }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo">Liberator</div>
+    <div class="sub">Smart DCA</div>
+    <div class="hero">เปลี่ยนเป้าหมายให้เป็นแผนลงทุน</div>
+    <button class="nav-btn active" data-tab="dashboard">📊 Dashboard</button>
+    <button class="nav-btn" data-tab="create">🎯 Create Goal</button>
+    <button class="nav-btn" data-tab="detail">🧩 Goal Detail</button>
+  </aside>
+
+  <main class="content">
+    <section id="dashboard" class="panel active">
+      <h2>My Smart DCA Goals</h2>
+      <div class="summary card glass">
+        <div class="metric">เป้าหมายทั้งหมด<b>3</b></div>
+        <div class="metric">ยอดเป้าหมายรวม<b>200,000 บาท</b></div>
+        <div class="metric">ลงทุนสะสมแล้ว<b>42,500 บาท</b></div>
+        <div class="metric">ต้องลงทุนเดือนนี้<b>22,000 บาท</b></div>
+        <div class="metric">สถานะรวม<b>2 On Track / 1 Behind</b></div>
+      </div>
+      <div id="goalCards"></div>
+      <div class="compliance">Smart DCA เป็นเครื่องมือช่วยวางแผนการลงทุน ไม่ใช่การรับประกันผลตอบแทน ลูกค้าควรศึกษาข้อมูลและตัดสินใจลงทุนด้วยตนเองก่อนยืนยันรายการ</div>
+    </section>
+
+    <section id="create" class="panel">
+      <h2>Create Goal</h2>
+      <div class="step-header">
+        <div class="step active" id="s1">Step 1</div><div class="step" id="s2">Step 2</div><div class="step" id="s3">Step 3</div>
+      </div>
+      <div class="card">
+        <h3>เลือกเป้าหมาย</h3>
+        <div class="goal-grid" id="goalTypeGrid"></div>
+      </div>
+      <div class="card">
+        <h3>กรอกข้อมูลเป้าหมาย</h3>
+        <div class="field"><label>ชื่อเป้าหมาย</label><input id="goalName" /></div>
+        <div class="field"><label>ยอดเป้าหมาย</label><input id="targetAmount" type="number" /></div>
+        <div class="field"><label>เงินเริ่มต้น</label><input id="initialAmount" type="number" /></div>
+        <div class="field"><label>อยากถึงเป้าในกี่เดือน</label><input id="months" type="number" /></div>
+        <div class="field"><label>ลงทุนได้เดือนละเท่าไร</label><input id="monthlyBudget" type="number" /></div>
+        <div class="field"><label>ความเสี่ยงที่รับได้</label>
+          <div class="risk-options">
+            <button class="btn soft risk-btn" data-risk="ต่ำ">ต่ำ</button>
+            <button class="btn soft risk-btn" data-risk="กลาง">กลาง</button>
+            <button class="btn soft risk-btn" data-risk="สูง">สูง</button>
+          </div>
+        </div>
+        <div class="field"><label>ตลาดที่สนใจ</label>
+          <div class="market-grid" id="markets"></div>
+        </div>
+        <button class="btn primary" id="calcPlan">คำนวณแผน</button>
+      </div>
+      <div class="card" id="resultBox"><h3>ผลลัพธ์และคำแนะนำ</h3><p>กรอกข้อมูลและกดคำนวณแผน</p></div>
+      <div class="compliance">Smart DCA เป็นเครื่องมือช่วยวางแผนการลงทุน ไม่ใช่การรับประกันผลตอบแทน ลูกค้าควรศึกษาข้อมูลและตัดสินใจลงทุนด้วยตนเองก่อนยืนยันรายการ</div>
+    </section>
+
+    <section id="detail" class="panel">
+      <h2>Goal Detail / Recommended Plan</h2>
+      <div id="goalDetail"></div>
+      <div class="compliance">Smart DCA เป็นเครื่องมือช่วยวางแผนการลงทุน ไม่ใช่การรับประกันผลตอบแทน ลูกค้าควรศึกษาข้อมูลและตัดสินใจลงทุนด้วยตนเองก่อนยืนยันรายการ</div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const goals = [
+  {id:'first100k',icon:'💰',name:'เงินแสนแรก',target:100000,current:22000,monthly:8500,totalMonths:12,left:9,status:'On Track',progress:22,risk:'Balanced',warning:'',alloc:[['ETF หุ้นเมกา/หุ้นโลก',40,3400],['หุ้นไทย/SET50 ETF',30,2550],['Bond/Money Market',20,1700],['เงินสดรอซื้อ',10,850]],advice:'แผนนี้เหมาะกับการเริ่มสร้างเงินก้อนแรก เน้นกระจายทั้งหุ้นและสินทรัพย์เสี่ยงต่ำ เพื่อให้มีโอกาสเติบโต แต่ไม่ผันผวนเกินไปสำหรับเป้าหมาย 12 เดือน'},
+  {id:'car',icon:'🚗',name:'เงินดาวน์รถ',target:50000,current:12000,monthly:8500,totalMonths:6,left:4,status:'Behind Plan',progress:24,risk:'Conservative',warning:'ต่ำกว่าแผน 4,700 บาท',alloc:[['Money Market / ตราสารหนี้ระยะสั้น',70,5950],['Bond ETF',20,1700],['ETF ความผันผวนต่ำ',10,850]],advice:'เป้าหมายนี้มีระยะเวลาสั้น ควรเน้นความเสี่ยงต่ำ เพราะเงินดาวน์รถเป็นเงินที่มีโอกาสต้องใช้จริงในระยะใกล้ แผนจึงควรเน้นการรักษามูลค่าและลดความผันผวน'},
+  {id:'trip',icon:'✈️',name:'ทริปเที่ยว',target:50000,current:8500,monthly:5000,totalMonths:10,left:8,status:'On Track',progress:17,risk:'Conservative',warning:'',alloc:[['Money Market / ตราสารหนี้ระยะสั้น',80,4000],['Bond ETF',15,750],['หุ้น/ETF ความผันผวนต่ำ',5,250]],advice:'เป้าหมายทริปเที่ยวควรเน้นเงินพร้อมใช้มากกว่าการเสี่ยงเพื่อผลตอบแทน ระบบจึงแนะนำพอร์ตที่ผันผวนต่ำ และช่วยให้ติดตามได้ว่าเหลืออีกกี่บาทถึงเป้า'}
+];
+let selectedGoal = goals[0], selectedRisk = 'กลาง', selectedMarkets = [];
+const fmt = n => Number(n).toLocaleString('en-US');
+const toast=(m)=>{const t=document.getElementById('toast'); t.innerText=m; t.style.display='block'; setTimeout(()=>t.style.display='none',1800);};
+
+document.querySelectorAll('.nav-btn').forEach(btn=>btn.onclick=()=>{document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));document.getElementById(btn.dataset.tab).classList.add('active');});
+
+function renderGoals(){
+  goalCards.innerHTML = goals.map(g=>`<div class='card'><div class='goal-head'><h3>${g.icon} ${g.name}</h3><span class='pill ${g.status.includes('Behind')?'behind':'track'}'>${g.status}</span></div>
+  <div>เป้าหมาย ${fmt(g.target)} บาท • มูลค่าปัจจุบัน ${fmt(g.current)} บาท</div>
+  <div class='progress'><div class='bar' style='width:${g.progress}%'></div></div><small>Progress ${g.progress}%</small>
+  <div class='mini'><div>ลงทุน/เดือน <b>${fmt(g.monthly)}</b></div><div>ระยะเวลา <b>${g.totalMonths} เดือน</b></div><div>เหลือเวลา <b>${g.left} เดือน</b></div></div>
+  ${g.warning?`<div class='warning'>${g.warning}</div>`:''}
+  <div class='actions'>
+    <button class='btn primary' onclick="openDetail('${g.id}')">${g.status.includes('Behind')?'ดูทางเลือก':'ดูแผน'}</button>
+    <button class='btn soft' onclick="toast('เพิ่มเข้ารายการซื้อเดือนนี้แล้ว')">ซื้อเดือนนี้</button>
+    <button class='btn ${g.status.includes('Behind')?'warn':'soft'}' onclick="toast('เปิดโหมดปรับเป้าหมายแล้ว')">${g.status.includes('Behind')?'ปรับเป้าหมาย':'ปรับแผน'}</button>
+  </div></div>`).join('');
+}
+
+window.openDetail = (id)=>{
+  selectedGoal = goals.find(g=>g.id===id) || goals[0];
+  renderDetail();
+  document.querySelector('[data-tab="detail"]').click();
+};
+
+function renderDetail(){
+  const g = selectedGoal;
+  const forecast = g.current + (g.monthly * g.left);
+  const donutStops = g.alloc.map((a,i)=>`${['#1026d9','#0055ff','#33c0c9','#00e6c3'][i]} ${g.alloc.slice(0,i).reduce((s,v)=>s+v[1],0)}% ${g.alloc.slice(0,i+1).reduce((s,v)=>s+v[1],0)}%`).join(',');
+  goalDetail.innerHTML = `<div class='card'><h3>${g.icon} ${g.name}</h3><div class='pill ${g.status.includes('Behind')?'behind':'track'}'>${g.status}</div>
+  <p>Goal Summary: เป้าหมาย ${fmt(g.target)} บาท | ระยะเวลา ${g.totalMonths} เดือน | ลงทุนต่อเดือน ${fmt(g.monthly)} บาท | Risk Plan: ${g.risk}</p>
+  <div class='progress' style='height:14px'><div class='bar' style='width:${g.progress}%'></div></div>
+  <p>คาดการณ์ปลายทาง: <b>${fmt(forecast)} บาท</b></p></div>
+  <div class='detail-grid'>
+    <div class='card'><h3>Plan Breakdown</h3>${g.alloc.map(a=>`<div>${a[0]} ${a[1]}% = ${fmt(a[2])} บาท</div>`).join('')}<p style='margin-top:10px'>${g.advice}</p></div>
+    <div class='card'><h3>Allocation Chart</h3><div class='chart-wrap'><div class='donut' style='background:conic-gradient(${donutStops})'></div></div></div>
+  </div>
+  <div class='card'><h3>Monthly Buy List</h3>${g.alloc.map(a=>`<div>• ${a[0]}: ${fmt(a[2])} บาท</div>`).join('')}</div>
+  <div class='timeline'>${[1,2,3,4].map(m=>`<div class='card'>เดือน ${m}<br/>DCA ${fmt(g.monthly)} บาท</div>`).join('')}</div>
+  <div class='card' style='margin-top:12px'><h3>Risk Warning</h3><p>ตลาดอาจผันผวน มูลค่าลงทุนอาจเพิ่มหรือลดได้ ควรทบทวนแผนทุกเดือน</p>
+  <div class='actions'><button class='btn primary' onclick="toast('ส่งคำสั่งซื้อเดือนนี้เรียบร้อย')">ซื้อเดือนนี้ตามแผน</button><button class='btn soft' onclick="toast('เปิดหน้าปรับสัดส่วนแล้ว')">แก้ไขสัดส่วน</button><button class='btn warn' onclick="toast('แสดงข้อมูลความเสี่ยงของแผนแล้ว')">ดูความเสี่ยงของแผน</button></div></div>`;
+}
+
+const presets=['เงินแสนแรก','เงินดาวน์รถ','ทริปเที่ยว','บ้านหลังแรก','เกษียณ','กำหนดเอง'];
+goalTypeGrid.innerHTML = presets.map(p=>`<div class='select-card' data-goal='${p}'>${p}</div>`).join('');
+document.querySelectorAll('.select-card').forEach(c=>c.onclick=()=>{document.querySelectorAll('.select-card').forEach(x=>x.classList.remove('active'));c.classList.add('active');goalName.value=c.dataset.goal; s1.classList.remove('active'); s2.classList.add('active'); toast('เลือกเป้าหมายแล้ว');});
+
+document.querySelectorAll('.risk-btn').forEach(b=>b.onclick=()=>{document.querySelectorAll('.risk-btn').forEach(x=>x.classList.remove('active')); b.classList.add('active'); selectedRisk=b.dataset.risk; toast('เลือกระดับความเสี่ยง: '+selectedRisk);});
+['ไทย','เมกา','ฮ่องกง','จีน','ETF'].forEach(m=>{const e=document.createElement('button');e.className='market-pill';e.textContent=m;e.onclick=()=>{e.classList.toggle('active'); selectedMarkets=[...document.querySelectorAll('.market-pill.active')].map(x=>x.textContent);}; markets.appendChild(e);});
+
+calcPlan.onclick=()=>{
+  const target=+targetAmount.value, init=+initialAmount.value, monthsV=+months.value, budget=+monthlyBudget.value;
+  if(!target || !monthsV){toast('กรอกข้อมูลให้ครบ'); return;}
+  s2.classList.remove('active'); s3.classList.add('active');
+  const required = (target-init)/monthsV;
+  const ratio = budget/required;
+  const status = ratio>=1?'On Track':(ratio>=0.9?'Almost There':'Behind Plan');
+  const extendMonths = Math.ceil((target-init)/Math.max(1,budget));
+  const reduceGoal = init + (budget*monthsV);
+  const riskPlan = selectedRisk==='สูง'?'Growth':selectedRisk==='กลาง'?'Balanced':'Conservative';
+  resultBox.innerHTML = `<h3>ผลลัพธ์และคำแนะนำ</h3>
+  <p>ต้องลงทุนต่อเดือนขั้นต่ำ: <b>${fmt(required.toFixed(0))} บาท</b></p>
+  <p>สถานะ: <span class='pill ${status==='Behind Plan'?'behind':'track'}'>${status}</span></p>
+  <div>ทางเลือกที่ 1: เพิ่มเงินลงทุนต่อเดือนเป็น <b>${fmt(Math.ceil(required))} บาท</b></div>
+  <div>ทางเลือกที่ 2: ขยายระยะเวลาเป็น <b>${extendMonths} เดือน</b></div>
+  <div>ทางเลือกที่ 3: ลดเป้าหมายเป็น <b>${fmt(Math.floor(reduceGoal))} บาท</b></div>
+  <p>พอร์ตแนะนำ: <b>${riskPlan}</b> | ตลาดที่เลือก: ${selectedMarkets.join(', ')||'ยังไม่ได้เลือก'}</p>`;
+  toast('คำนวณแผนสำเร็จ');
+};
+
+renderGoals();
+renderDetail();
+</script>
+</body>
+</html>
